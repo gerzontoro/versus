@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react'
+import Create from './pages/Create'
+import Home from './pages/Home'
+import Versus from './pages/Versus'
 
 function useHash() {
   const [hash, setHash] = useState(location.hash)
@@ -19,7 +22,7 @@ export default function App() {
       <h1>
         <a href="#/">Versus</a>
       </h1>
-      {id ? <p>Versus {id}</p> : hash === '#/nuevo' ? <p>Crear versus (pronto)</p> : <p>Duelos de a dos con ranking en vivo.</p>}
+      {id ? <Versus key={id} id={id} /> : hash === '#/nuevo' ? <Create /> : <Home />}
     </main>
   )
 }

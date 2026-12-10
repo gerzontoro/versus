@@ -1,0 +1,153 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { nextPair, type Pair } from '../lib/pairs'
+import { ensureSession, supabase } from '../lib/supabase'
+
+type Option = { id: string; label: string; rating: number; wins: number; ordinal: number }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export default function Versus({ id }: { id: string }) {
+  const [question, setQuestion] = useState<string | null>(null)
+  const [options, setOptions] = useState<Option[]>([])
+  const [voted, setVoted] = useState<Pair[] | null>(null)
+  const [status, setStatus] = useState<'loading' | 'ready' | 'missing' | 'failed'>('loading')
+  const [problem, setProblem] = useState<'session' | 'vote' | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const lock = useRef(false)
+
+  const loadOptions = useCallback(async () => {
+    const { data, error } = await supabase.from('options').select('id, label, rating, wins, ordinal').eq('versus_id', id)
+    if (error) throw error
+    setOptions(data)
+  }, [id])
+
+  useEffect(() => {
+    async function load() {
+      if (!UUID.test(id)) return setStatus('missing')
+      const { data, error } = await supabase.from('versus').select('question').eq('id', id).maybeSingle()
+      if (error) throw error
+      if (!data) return setStatus('missing')
+      setQuestion(data.question)
+      await loadOptions()
+      // Sin sesión todavía no hay votos propios; se crea recién al primer voto.
+      const { data: auth } = await supabase.auth.getSession()
+      let mine: Pair[] = []
+      if (auth.session) {
+        const votes = await supabase.from('votes').select('winner_id, loser_id').eq('versus_id', id)
+        if (votes.error) throw votes.error
+        mine = votes.data.map((v) => [v.winner_id, v.loser_id])
+      }
+      setVoted(mine)
+      setStatus('ready')
+    }
+    load().catch(() => setStatus('failed'))
+  }, [id, loadOptions])
+
+  useEffect(() => {
+    const channel = supabase
+      .channel(`options-${id}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'options', filter: `versus_id=eq.${id}` }, (payload) => {
+        const next = payload.new as Option
+        setOptions((current) => current.map((o) => (o.id === next.id ? next : o)))
+      })
+      // Al (re)conectar, trae lo que se haya movido mientras tanto.
+      .subscribe((s) => {
+        if (s === 'SUBSCRIBED') loadOptions().catch(() => {})
+      })
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [id, loadOptions])
+
+  // El duelo cambia solo al votar, no cuando se mueve el ranking.
+  const ids = options.map((o) => o.id).sort().join()
+  const pair = useMemo(() => (voted && ids ? nextPair(ids.split(','), voted) : null), [ids, voted])
+
+  async function vote(winner: string, loser: string) {
+    if (lock.current) return
+    lock.current = true
+    setBusy(true)
+    setProblem(null)
+    try {
+      try {
+        await ensureSession()
+      } catch {
+        return setProblem('session')
+      }
+      const { error } = await supabase.rpc('cast_vote', { p_winner: winner, p_loser: loser })
+      // 23505: ese duelo ya estaba votado; se pasa al siguiente.
+      if (error && error.code !== '23505') return setProblem('vote')
+      setVoted((v) => [...(v ?? []), [winner, loser]])
+      loadOptions().catch(() => {})
+    } finally {
+      lock.current = false
+      setBusy(false)
+    }
+  }
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(location.href)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      prompt('Copia este link:', location.href)
+    }
+  }
+
+  if (status === 'loading') return <p>Cargando…</p>
+  if (status === 'failed') return <p role="alert">No se pudo cargar. Recarga la página.</p>
+  if (status === 'missing')
+    return (
+      <>
+        <p>Este versus no existe.</p>
+        <a className="button" href="#/">
+          Ir al inicio
+        </a>
+      </>
+    )
+
+  const byId = new Map(options.map((o) => [o.id, o]))
+  const ranking = [...options].sort((a, b) => b.rating - a.rating || a.ordinal - b.ordinal)
+
+  return (
+    <>
+      <h2>{question}</h2>
+      {pair ? (
+        <div className="duel">
+          {pair.map((optionId, i) => (
+            <button key={optionId} className="choice" disabled={busy} onClick={() => vote(optionId, pair[1 - i])}>
+              {byId.get(optionId)?.label}
+            </button>
+          ))}
+          <span>VS</span>
+        </div>
+      ) : (
+        <p>¡Listo! Ya votaste todos los duelos. Así va el ranking.</p>
+      )}
+      {problem && (
+        <p role="alert">
+          {problem === 'session'
+            ? 'No pudimos iniciar tu sesión para votar. Espera unos segundos y toca de nuevo.'
+            : 'No se pudo registrar el voto. Toca de nuevo.'}
+        </p>
+      )}
+      <h3>Ranking en vivo</h3>
+      <ol>
+        {ranking.map((o) => (
+          <li key={o.id}>
+            <span>{o.label}</span>
+            <strong>
+              {Math.round(o.rating)} {o.rating > 1000 ? '▲' : o.rating < 1000 ? '▼' : ''}
+            </strong>
+          </li>
+        ))}
+      </ol>
+      <button onClick={copy}>{copied ? '¡Link copiado!' : 'Copiar link'}</button>
+      <a className="button" href="#/">
+        Ver más versus
+      </a>
+    </>
+  )
+}
