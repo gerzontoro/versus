@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { nextPair, type Pair } from '../lib/pairs'
 import { ensureSession, supabase } from '../lib/supabase'
 
@@ -110,6 +110,10 @@ export default function Versus({ id }: { id: string }) {
 
   const byId = new Map(options.map((o) => [o.id, o]))
   const ranking = [...options].sort((a, b) => b.rating - a.rating || a.ordinal - b.ordinal)
+  // Ancho de la barra: relativo al rango actual, con un mínimo visible.
+  const min = Math.min(...options.map((o) => o.rating)) - 30
+  const max = Math.max(...options.map((o) => o.rating))
+  const share = (rating: number) => Math.round(((rating - min) / (max - min)) * 100)
 
   return (
     <>
@@ -136,7 +140,7 @@ export default function Versus({ id }: { id: string }) {
       <h3>Ranking en vivo</h3>
       <ol>
         {ranking.map((o) => (
-          <li key={o.id}>
+          <li key={o.id} style={{ '--w': `${share(o.rating)}%` } as CSSProperties}>
             <span>{o.label}</span>
             <strong>
               {Math.round(o.rating)} {o.rating > 1000 ? '▲' : o.rating < 1000 ? '▼' : ''}
