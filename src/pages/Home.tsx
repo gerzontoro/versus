@@ -20,29 +20,42 @@ export default function Home() {
   }, [])
 
   return (
-    <>
-      <p>Pon tus opciones a pelear de a dos y mira el ranking en vivo.</p>
-      <a className="button primary" href="#/nuevo">
-        Crear versus
-      </a>
-      <h2>Vota ahora</h2>
+    <section className="home-page">
+      <div className="hero">
+        <p className="eyebrow">MENOS DUDAS. MEJORES DECISIONES.</p>
+        <p className="hero-copy">Dos opciones. Un duelo a la vez. La comunidad decide y el ranking se actualiza en vivo.</p>
+        <a className="button primary hero-cta" href="#/nuevo">
+          Crear un versus <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+      <div className="section-heading home-section-heading">
+        <div>
+          <p className="eyebrow">PARTICIPA</p>
+          <h2>Vota ahora</h2>
+        </div>
+        <span className="ranking-count">Últimos 30</span>
+      </div>
       {failed ? (
-        <p role="alert">No se pudo cargar la lista. Recarga la página.</p>
+        <p role="alert" className="feedback">No se pudo cargar la lista. Recarga la página.</p>
       ) : !items ? (
-        <p role="status">Cargando…</p>
+        <p role="status" className="loading-state">Cargando versus…</p>
       ) : items.length === 0 ? (
-        <p>Todavía no hay versus. ¡Crea el primero!</p>
+        <div className="empty-state">
+          <p>Todavía no hay versus.</p>
+          <span>¡Anímate a crear el primero!</span>
+        </div>
       ) : (
-        <ul role="list">
+        <ul className="home-list" role="list">
           {items.map((v) => (
             <li key={v.id}>
-              <a className="button" href={`#/v/${v.id}`}>
-                {v.question}
+              <a className="home-card" href={`#/v/${v.id}`}>
+                <span>{v.question}</span>
+                <span className="home-card-arrow" aria-hidden="true">↗</span>
               </a>
             </li>
           ))}
         </ul>
       )}
-    </>
+    </section>
   )
 }
