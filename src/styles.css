@@ -6,7 +6,7 @@
   --green: #3ecf8e;
   --orange: #ffb454;
   --card: #18271f;
-  --line: #2b4135;
+  --line: #5f8a74;
 }
 body { margin: 0; }
 main { max-width: 28rem; margin: 0 auto; padding: 1rem 1rem 3rem; overflow-wrap: anywhere; }
@@ -18,7 +18,7 @@ input, button, .button { box-sizing: border-box; width: 100%; font: inherit; col
 button, .button { display: block; cursor: pointer; text-align: center; text-decoration: none; }
 :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .primary { background: var(--green); border-color: var(--green); color: #0b1f15; font-weight: 700; }
-button:disabled { opacity: 0.5; }
+button:disabled, button[aria-disabled='true'] { opacity: 0.5; }
 .row { display: flex; gap: 0.5rem; }
 .row button { width: 3rem; }
 [role='alert'] { color: var(--orange); }
@@ -28,7 +28,19 @@ button:disabled { opacity: 0.5; }
 .choice:first-child { grid-area: 1 / 1; border-color: var(--green); }
 .choice:nth-child(2) { grid-area: 1 / 3; border-color: var(--orange); }
 .duel span { grid-area: 1 / 2; align-self: center; font-weight: 900; font-style: italic; }
-ol { padding: 0; list-style: none; counter-reset: pos; }
-li { counter-increment: pos; display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.7rem 0.8rem; margin: 0.35rem 0; border-radius: 0.6rem; background: linear-gradient(#2a5c44, #2a5c44) left / var(--w) 100% no-repeat var(--card); transition: background-size 0.4s; }
-li span::before { content: counter(pos) '. '; }
-li strong { white-space: nowrap; }
+ul, ol { padding: 0; list-style: none; }
+ol { counter-reset: pos; }
+ol li { counter-increment: pos; display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.7rem 0.8rem; margin: 0.35rem 0; border-radius: 0.6rem; background: linear-gradient(#2a5c44, #2a5c44) left / var(--w) 100% no-repeat var(--card); transition: background-size 0.4s; }
+ol .name::before { content: counter(pos) '. '; }
+ol strong { white-space: nowrap; }
+main:focus { outline: none; }
+::placeholder { color: #a9c0b3; opacity: 1; }
+fieldset { border: 0; padding: 0; margin: 0.5rem 0; min-width: 0; }
+legend { padding: 0; font-weight: 700; margin-bottom: 0.25rem; }
+.row { align-items: flex-end; }
+.row label { flex: 1; }
+.row button { flex: none; }
+.progress { text-align: center; margin: 0 0 0.5rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.duel .sr-only { position: absolute; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

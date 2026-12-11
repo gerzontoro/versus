@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Create from './pages/Create'
 import Home from './pages/Home'
 import Versus from './pages/Versus'
@@ -15,10 +15,19 @@ function useHash() {
 
 export default function App() {
   const hash = useHash()
+  const main = useRef<HTMLElement>(null)
+  const previous = useRef(hash)
+
+  // Al cambiar de pantalla, el foco vuelve al inicio del contenido.
+  useEffect(() => {
+    if (previous.current === hash) return
+    previous.current = hash
+    main.current?.focus()
+  }, [hash])
   const id = hash.match(/^#\/v\/([\w-]+)$/)?.[1]
 
   return (
-    <main>
+    <main ref={main} tabIndex={-1}>
       <h1>
         <a href="#/">Versus</a>
       </h1>

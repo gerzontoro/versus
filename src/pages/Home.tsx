@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useTitle } from '../lib/useTitle'
 
 type Item = { id: string; question: string }
 
 export default function Home() {
   const [items, setItems] = useState<Item[] | null>(null)
   const [failed, setFailed] = useState(false)
+
+  useTitle()
 
   useEffect(() => {
     supabase
@@ -26,15 +29,19 @@ export default function Home() {
       {failed ? (
         <p role="alert">No se pudo cargar la lista. Recarga la página.</p>
       ) : !items ? (
-        <p>Cargando…</p>
+        <p role="status">Cargando…</p>
       ) : items.length === 0 ? (
         <p>Todavía no hay versus. ¡Crea el primero!</p>
       ) : (
-        items.map((v) => (
-          <a className="button" key={v.id} href={`#/v/${v.id}`}>
-            {v.question}
-          </a>
-        ))
+        <ul role="list">
+          {items.map((v) => (
+            <li key={v.id}>
+              <a className="button" href={`#/v/${v.id}`}>
+                {v.question}
+              </a>
+            </li>
+          ))}
+        </ul>
       )}
     </>
   )
